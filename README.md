@@ -6,9 +6,9 @@ Un mismo software que **crece**: v1 (estructuras simples) → v2 (jerárquicas) 
 
 | | |
 | --- | --- |
-| **Estudiante** | |
-| **Dominio** | |
-| **Repo** | |
+| **Santiago Zamora** | |
+| **Playlist tipo reproductor** | |
+| **https://github.com/santiagozb/sis211-proyecto2026.git** | |
 
 ## Mapa v1 (mínimo tres familias distintas)
 
