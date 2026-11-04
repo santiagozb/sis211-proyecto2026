@@ -3,6 +3,7 @@
 from .dominio import Cancion, Entidad
 from .estructuras import Pila, Cola
 from .catalogo import CatalogoCanciones
+from .arbol_bst import ArbolBST, NodoBST
 from .reproductor import Reproductor
 
 __all__ = [
@@ -11,5 +12,7 @@ __all__ = [
     "Pila",
     "Cola",
     "CatalogoCanciones",
+    "ArbolBST",
+    "NodoBST",
     "Reproductor",
 ]
