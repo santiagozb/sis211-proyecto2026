@@ -1,6 +1,6 @@
 """Pruebas de casos límite para el proyecto SIS-211 (Playlist tipo reproductor).
 
-Evalúa los casos límites de v1 y v2:
+Evalúa los casos límites de v1, v2 y v3:
 v1 (estructuras simples):
   1. Vacío: operaciones sobre cola o pila sin elementos.
   2. No encontrado: búsqueda de canción con código inexistente en catálogo hash.
@@ -10,6 +10,11 @@ v2 (estructura jerárquica - BST):
   4. Vacío: búsqueda en BST vacío o recorrido sobre árbol sin nodos.
   5. No encontrado: búsqueda de título inexistente en el BST (KeyError).
   6. Rango sin coincidencias: búsqueda por rango donde ningún título califica (lista vacía).
+
+v3 (grafo de recomendaciones y transiciones):
+  7. Vacío: grafo sin vértices ni aristas.
+  8. Destino inalcanzable: búsqueda de camino entre canciones sin conexión (DestinoInalcanzableError).
+  9. No encontrado: búsqueda de camino o recomendaciones para códigos inexistentes (KeyError).
 """
 
 import unittest
@@ -17,6 +22,7 @@ from src.dominio import Cancion
 from src.estructuras import Pila, Cola
 from src.catalogo import CatalogoCanciones
 from src.arbol_bst import ArbolBST
+from src.grafo import GrafoRecomendaciones, DestinoInalcanzableError
 from src.reproductor import Reproductor
 
 
@@ -79,6 +85,28 @@ def test_caso_limite():
     # 6. Rango sin coincidencias
     coincidencias = arbol.buscar_por_rango("X", "Z")
     assert coincidencias == [], "Debería retornar lista vacía si ninguna canción cae en el rango"
+
+    # --- Casos límite v3 (Grafo de recomendaciones) ---
+    # 7. Vacío en grafo
+    grafo = GrafoRecomendaciones()
+    assert grafo.esta_vacio() is True
+    assert len(grafo) == 0
+
+    # 8. Destino inalcanzable (dos canciones desconectadas)
+    grafo.agregar_cancion("C01")
+    grafo.agregar_cancion("C02")  # Sin arista entre C01 y C02
+    try:
+        grafo.camino_transicion("C01", "C02")
+        assert False, "Debería haber lanzado DestinoInalcanzableError por destino no conectado"
+    except DestinoInalcanzableError:
+        pass
+
+    # 9. No encontrado en grafo
+    try:
+        grafo.camino_transicion("C01", "C99_NO_EXISTE")
+        assert False, "Debería haber lanzado KeyError por nodo inexistente"
+    except KeyError:
+        pass
 
 
 class TestCasosLimite(unittest.TestCase):
@@ -164,7 +192,6 @@ class TestCasosLimite(unittest.TestCase):
 
     def test_flujo_orden_alfabetico_bst(self):
         """Flujo v2: el recorrido in-order del BST debe listar las canciones estrictamente ordenadas A-Z."""
-        # Se registran en orden desordenado
         self.reproductor.registrar_cancion(self.c1)  # Bohemian Rhapsody
         self.reproductor.registrar_cancion(self.c2)  # Hotel California
         self.reproductor.registrar_cancion(self.c3)  # Imagine
@@ -190,7 +217,6 @@ class TestCasosLimite(unittest.TestCase):
         self.reproductor.registrar_cancion(self.c4)  # Yesterday
         self.reproductor.registrar_cancion(self.c5)  # Billie Jean
 
-        # Rango entre "B" y "I" (debe incluir Billie Jean, Bohemian Rhapsody, Hotel California, Imagine)
         rango = self.reproductor.buscar_por_rango_titulos("B", "I")
         titulos_rango = [c.titulo for c in rango]
         self.assertEqual(
@@ -203,9 +229,86 @@ class TestCasosLimite(unittest.TestCase):
         self.reproductor.registrar_cancion(self.c1)  # Bohemian Rhapsody
         self.reproductor.registrar_cancion(self.c2)  # Hotel California
 
-        # Ninguna canción comienza entre K y Z
         rango = self.reproductor.buscar_por_rango_titulos("K", "Z")
         self.assertEqual(rango, [])
+
+    # === Tests v3 (Grafo de recomendaciones y transiciones) ===
+
+    def test_caso_vacio_grafo(self):
+        """Caso límite v3 vacío: grafo nuevo está vacío y su tamaño es 0."""
+        grafo = GrafoRecomendaciones()
+        self.assertTrue(grafo.esta_vacio())
+        self.assertEqual(len(grafo), 0)
+        self.assertEqual(grafo.cantidad_transiciones(), 0)
+
+    def test_caso_destino_inalcanzable_grafo(self):
+        """Caso límite v3 destino inalcanzable: buscar camino entre nodos desconectados lanza DestinoInalcanzableError."""
+        self.reproductor.registrar_cancion(self.c1)
+        self.reproductor.registrar_cancion(self.c2)
+        # Sin agregar conexión entre c1 y c2
+        with self.assertRaises(DestinoInalcanzableError) as ctx:
+            self.reproductor.generar_playlist_transicion(self.c1.codigo, self.c2.codigo)
+        self.assertIn("destino inalcanzable", str(ctx.exception).lower())
+
+    def test_caso_cancion_no_encontrada_en_grafo(self):
+        """Caso límite v3 no encontrado: buscar transiciones con canción no registrada lanza KeyError."""
+        self.reproductor.registrar_cancion(self.c1)
+        with self.assertRaises(KeyError):
+            self.reproductor.generar_playlist_transicion(self.c1.codigo, "COD_FANTASMA")
+        with self.assertRaises(KeyError):
+            self.reproductor.obtener_recomendaciones("COD_FANTASMA")
+
+    def test_flujo_camino_transicion_bfs_reproductor(self):
+        """Flujo v3: encontrar la ruta más corta entre canciones conectadas indirectamente."""
+        self.reproductor.registrar_cancion(self.c1)  # Bohemian Rhapsody
+        self.reproductor.registrar_cancion(self.c2)  # Hotel California
+        self.reproductor.registrar_cancion(self.c3)  # Imagine
+        self.reproductor.registrar_cancion(self.c4)  # Yesterday
+
+        # Conectar ruta: c1 -> c2 -> c4
+        self.reproductor.conectar_recomendacion(self.c1.codigo, self.c2.codigo)
+        self.reproductor.conectar_recomendacion(self.c2.codigo, self.c4.codigo)
+        # Conectar ruta alternativa más larga: c1 -> c3 -> c2 -> c4
+        self.reproductor.conectar_recomendacion(self.c1.codigo, self.c3.codigo)
+        self.reproductor.conectar_recomendacion(self.c3.codigo, self.c2.codigo)
+
+        # BFS debe elegir la ruta más corta en número de saltos: c1 -> c2 -> c4
+        ruta = self.reproductor.generar_playlist_transicion(self.c1.codigo, self.c4.codigo)
+        codigos_ruta = [c.codigo for c in ruta]
+        self.assertEqual(codigos_ruta, ["C01", "C02", "C04"])
+
+    def test_grafo_demostracion_no_arbol_ciclos_y_multiples_padres(self):
+        """Demostración formal de que la estructura es un Grafo y NO un árbol (ciclos y múltiples padres)."""
+        grafo = GrafoRecomendaciones()
+        # 1. Múltiples padres: C01 y C02 recomiendan ambos a C03 (en un árbol cada nodo tiene un solo padre)
+        grafo.agregar_transicion("C01", "C03")
+        grafo.agregar_transicion("C02", "C03")
+        self.assertIn("C03", grafo.recomendaciones_directas("C01"))
+        self.assertIn("C03", grafo.recomendaciones_directas("C02"))
+
+        # 2. Ciclos: C03 recomienda a C01 (cerrando el ciclo C01 -> C03 -> C01)
+        self.assertFalse(grafo.tiene_ciclo())
+        grafo.agregar_transicion("C03", "C01")
+        self.assertTrue(grafo.tiene_ciclo())
+
+    def test_flujo_encolar_camino_transicion(self):
+        """Flujo v3: generar camino de transición y encolar temas en la cola de reproducción."""
+        self.reproductor.registrar_cancion(self.c1)
+        self.reproductor.registrar_cancion(self.c2)
+        self.reproductor.registrar_cancion(self.c3)
+
+        self.reproductor.conectar_recomendacion(self.c1.codigo, self.c2.codigo)
+        self.reproductor.conectar_recomendacion(self.c2.codigo, self.c3.codigo)
+
+        ruta = self.reproductor.encolar_camino_transicion(self.c1.codigo, self.c3.codigo)
+        self.assertEqual(len(ruta), 3)
+
+        # En la cola deben haberse encolado c2 y c3
+        self.assertEqual(self.reproductor.cola_reproduccion.tamano(), 2)
+        sig1 = self.reproductor.reproducir_siguiente()
+        self.assertEqual(sig1.codigo, "C02")
+        sig2 = self.reproductor.reproducir_siguiente()
+        self.assertEqual(sig2.codigo, "C03")
 
 
 if __name__ == "__main__":
