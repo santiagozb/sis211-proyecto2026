@@ -84,4 +84,4 @@ Familias: arreglo, lista, pila, cola, tabla hash.
 
 - **v1**: Estructuras simples (POO). Entrega Moodle: **2026-10-07 23:59**. *(Completado)*
 - **v2**: Jerarquías (BST) en branch `v2`. Entrega: **2026-11-04 23:59**. *(Completado)*
-- **v3**: Grafos en branch `v3`. Entrega: **2026-11-27**. *(Completado)*
+- **v3**: Grafos en branch `v3`. *(Completado)*
