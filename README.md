@@ -1,6 +1,6 @@
 # SIS-211 · Proyecto de curso (2/2026)
 
-Un mismo software que **crece**: v1 (estructuras simples) → v2 (jerárquicas) → v3 (grafos).
+Un mismo software que crece: v1 (estructuras simples) → v2 (jerárquicas) → v3 (grafos).
 
 **Rama actual: `v3` (grafos).** Creada a partir de `v2`.
 
@@ -14,12 +14,12 @@ Un mismo software que **crece**: v1 (estructuras simples) → v2 (jerárquicas) 
 
 ## Ampliación v3 (Grafo de Recomendaciones y Transiciones)
 
-En **v3** se incorpora una estructura de datos no lineal (**Grafo dirigido**) para modelar redes de afinidad y recomendaciones musicales entre canciones, permitiendo encontrar rutas de transición asistidas entre cualquier par de pistas sin alterar el código de v1 ni de v2.
+En v3 se incorpora una estructura de datos no lineal (Grafo dirigido) para modelar redes de afinidad y recomendaciones musicales entre canciones, permitiendo encontrar rutas de transición asistidas entre cualquier par de pistas sin alterar el código de v1 ni de v2.
 
 ### ¿Por qué el vínculo NO es un árbol?
 1. **Ciclos:** En un sistema de recomendación musical, la canción A puede recomendar la B, la B recomendar la C, y la C sugerir nuevamente la canción A ($A \to B \to C \to A$), formando ciclos de continuidad musical. Los árboles prohíben estrictamente los ciclos.
 2. **Más de un padre (convergencia):** Dos o más canciones de distinto estilo o autor pueden recomendar ambas la misma canción puente ($A \to C$ y $B \to C$). En un árbol cada nodo posee exclusivamente un único padre.
-3. **Caminos entre pares arbitrarios:** Permite encontrar la ruta más corta de transición musical entre cualquier par de canciones del catálogo mediante búsqueda en anchura (**BFS**), conectando pistas distantes a través de afinidades intermedias.
+3. **Caminos entre pares arbitrarios:** Permite encontrar la ruta más corta de transición musical entre cualquier par de canciones del catálogo mediante búsqueda en anchura (BFS), conectando pistas distantes a través de afinidades intermedias.
 
 ### Protocolo de análisis v3
 
@@ -72,7 +72,7 @@ Familias: arreglo, lista, pila, cola, tabla hash.
   - `estructuras.py` — Estructuras lineales: `Pila` (LIFO) y `Cola` (FIFO) (v1).
   - `catalogo.py` — Estructura asociativa: `CatalogoCanciones` (Tabla Hash) (v1).
   - `arbol_bst.py` — Estructura jerárquica: `ArbolBST` y `NodoBST` (v2).
-  - `grafo.py` — Estructura no lineal: `GrafoRecomendaciones` y `DestinoInalcanzableError` (**nuevo en v3**).
+  - `grafo.py` — Estructura no lineal: `GrafoRecomendaciones` y `DestinoInalcanzableError`.
   - `reproductor.py` — Controlador central `Reproductor` integrando catálogo, cola, historial, BST y grafo.
   - `__init__.py` — Exportación del paquete `src`.
 - `tests/`
